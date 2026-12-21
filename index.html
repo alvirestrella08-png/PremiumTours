@@ -1,0 +1,1326 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Alvir's Trip Planner — Find your next trip</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet">
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['"Plus Jakarta Sans"', '"Inter"', 'sans-serif'],
+                    },
+                    colors: {
+                        brand: '#26BEC9',
+                        brandDark: '#1A9BA5',
+                        navy: '#0F172A',
+                        tripBlue: '#287DFA',
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        body {
+            background-color: #F5F7FA;
+            color: #0F172A;
+            -webkit-font-smoothing: antialiased;
+        }
+        .thin-scroll::-webkit-scrollbar { width: 6px; height: 6px; }
+        .thin-scroll::-webkit-scrollbar-track { background: #F1F5F9; }
+        .thin-scroll::-webkit-scrollbar-thumb { background: #CBD5E1; border-radius: 9999px; }
+        .cal-cell {
+            user-select: none;
+            -webkit-user-select: none;
+            touch-action: manipulation;
+        }
+        @keyframes fadeUp {
+            from { opacity: 0; transform: translateY(8px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        .fade-up { animation: fadeUp 0.25s ease-out forwards; }
+        @media print {
+            header, nav, #heroSection, #builderWorkspace, #topDestSection, #destDetailModal, #termsModal, #localeModal, .no-print { display: none !important; }
+            #receiptModal { position: static !important; background: white !important; padding: 0 !important; display: block !important; }
+        }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col font-sans">
+
+    <!-- Top Navigation Bar (Clean KKday / Trip.com Style) -->
+    <header class="bg-white border-b border-slate-200 sticky top-0 z-40">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-4">
+            <a href="#" onclick="showHome(); return false;" class="flex items-center gap-2 shrink-0">
+                <div class="w-8 h-8 rounded-lg bg-brand flex items-center justify-center text-white font-extrabold text-lg">A</div>
+                <span class="text-xl font-extrabold tracking-tight text-slate-900">
+                    alvir<span class="text-brand">trips</span>
+                </span>
+            </a>
+
+            <div class="flex items-center gap-2 sm:gap-4 text-xs sm:text-sm font-semibold text-slate-700">
+                <a href="https://alvirestrella08-png.github.io/Palawan-Exclusive-Alvir/"
+                   class="hidden md:inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-teal-50 text-brandDark hover:bg-teal-100 border border-teal-200 transition">
+                    Palawan Exclusives
+                </a>
+                <button type="button" onclick="openLocaleModal('language')"
+                    class="flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg hover:bg-slate-100 transition">
+                    <span id="headerLangLabel">English</span>
+                    <span class="text-slate-400 text-[10px]">▼</span>
+                </button>
+                <button type="button" onclick="openLocaleModal('currency')"
+                    class="flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg hover:bg-slate-100 transition">
+                    <span id="headerCurrLabel">PHP</span>
+                    <span class="text-slate-400 text-[10px]">▼</span>
+                </button>
+                <button type="button" onclick="scrollToBuilder()"
+                    class="px-4 py-2 rounded-full bg-navy hover:bg-slate-800 text-white text-xs font-bold transition">
+                    Start Builder
+                </button>
+            </div>
+        </div>
+
+        <!-- Secondary Category Bar -->
+        <nav class="border-t border-slate-100 bg-white">
+            <div class="max-w-7xl mx-auto px-4 sm:px-6 flex items-center gap-6 overflow-x-auto thin-scroll h-11 text-xs sm:text-[13px] font-semibold text-slate-600 whitespace-nowrap">
+                <button onclick="scrollToDestinations('all')" class="text-brand border-b-2 border-brand h-full flex items-center">Destinations</button>
+                <button onclick="scrollToDestinations('local')" class="hover:text-brand h-full flex items-center transition">Top Local</button>
+                <button onclick="scrollToDestinations('intl')" class="hover:text-brand h-full flex items-center transition">Top International</button>
+                <button onclick="jumpToStep(1)" class="hover:text-brand h-full flex items-center transition">Dates &amp; Duration</button>
+                <button onclick="jumpToStep(2)" class="hover:text-brand h-full flex items-center transition">Travelers &amp; Rooms</button>
+                <button onclick="jumpToStep(4)" class="hover:text-brand h-full flex items-center transition">Accommodation</button>
+                <button onclick="jumpToStep(8)" class="hover:text-brand h-full flex items-center transition">Flights</button>
+                <button onclick="jumpToStep(9)" class="hover:text-brand h-full flex items-center transition">Get Quotation</button>
+            </div>
+        </nav>
+    </header>
+
+    <!-- Hero Section (KKday-inspired Banner + Floating Search Bar + Top Destinations Dropdown) -->
+    <section id="heroSection" class="relative bg-slate-900">
+        <div class="absolute inset-0 bg-cover bg-center opacity-75"
+             style="background-image: url('https://images.unsplash.com/photo-1507525428034-b723cf961d3e?auto=format&fit=crop&w=1800&q=85');"></div>
+        <div class="absolute inset-0 bg-gradient-to-b from-slate-950/55 via-slate-950/35 to-slate-950/65"></div>
+
+        <div class="relative max-w-4xl mx-auto px-4 sm:px-6 pt-14 pb-20 sm:pt-20 sm:pb-24 text-center">
+            <h1 id="heroTitle" class="text-3xl sm:text-5xl font-extrabold text-white tracking-tight drop-shadow-sm">
+                Find your next trip
+            </h1>
+            <p class="text-sm sm:text-base text-white/90 font-medium mt-2.5 max-w-xl mx-auto">
+                Build your custom Philippine or international itinerary and get an instant quotation summary.
+            </p>
+
+            <!-- Search Bar with KKday-style Dropdown Card -->
+            <div class="relative max-w-2xl mx-auto mt-7 text-left">
+                <div class="bg-white rounded-2xl p-2 shadow-2xl border border-slate-200 flex items-center gap-2">
+                    <div class="pl-3 text-slate-400">
+                        <svg viewBox="0 0 24 24" class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2">
+                            <circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/>
+                        </svg>
+                    </div>
+                    <input id="heroSearchInput" type="text"
+                        onfocus="openSearchDropdown()"
+                        oninput="handleSearchInput(this.value)"
+                        onkeydown="if(event.key==='Enter') executeHeroSearch()"
+                        placeholder="Search destination (e.g. Coron, Boracay, Taipei, Bali...)"
+                        class="flex-1 py-2.5 text-sm font-medium text-slate-900 placeholder:text-slate-400 focus:outline-none bg-transparent">
+                    <button type="button" onclick="executeHeroSearch()"
+                        class="px-5 sm:px-6 py-2.5 rounded-xl bg-brand hover:bg-brandDark text-white font-bold text-sm transition shrink-0 flex items-center gap-1.5">
+                        <svg viewBox="0 0 24 24" class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.5">
+                            <circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/>
+                        </svg>
+                        <span>Search</span>
+                    </button>
+                </div>
+
+                <!-- Dropdown Panel (Hidden until focused/typed, showing Top Local & Top International) -->
+                <div id="searchDropdownPanel" class="hidden absolute left-0 right-0 mt-2 bg-white rounded-2xl shadow-2xl border border-slate-200 p-5 z-30 fade-up">
+                    <div class="flex items-center justify-between mb-3">
+                        <span class="text-xs font-bold text-slate-500 uppercase tracking-wider">Most popular</span>
+                        <button type="button" onclick="closeSearchDropdown()" class="text-xs font-semibold text-slate-400 hover:text-slate-700">Close</button>
+                    </div>
+                    <div class="flex flex-wrap gap-2 mb-5">
+                        ${['Coron, Palawan', 'Boracay', 'Taipei, Taiwan', 'Da Nang & Hoi An, Vietnam', 'Bangkok, Thailand', 'Hong Kong'].map(name => `
+                            <button type="button" onclick="pickSearchDestination('${name.replace(/'/g, "\\'")}')"
+                                class="px-3.5 py-1.5 rounded-full bg-slate-100 hover:bg-teal-50 hover:text-brandDark text-xs font-semibold text-slate-700 transition">
+                                ${name.split(',')[0]}
+                            </button>
+                        `).join('')}
+                    </div>
+
+                    <div id="searchResultsArea"></div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Top Local & Top International Destinations Grid (KKday Thumbnail Row Style) -->
+    <section id="topDestSection" class="max-w-7xl mx-auto w-full px-4 sm:px-6 -mt-8 relative z-20">
+        <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-5 sm:p-6">
+            <div class="grid grid-cols-1 lg:grid-cols-2 gap-8">
+                <!-- Top Local Destinations -->
+                <div>
+                    <div class="flex items-center justify-between mb-4">
+                        <h2 class="text-base sm:text-lg font-extrabold text-slate-900">Top Local Destinations</h2>
+                        <span class="text-xs font-semibold text-brand">Philippines</span>
+                    </div>
+                    <div id="topLocalGrid" class="grid grid-cols-1 sm:grid-cols-2 gap-3"></div>
+                </div>
+
+                <!-- Top International Destinations -->
+                <div>
+                    <div class="flex items-center justify-between mb-4">
+                        <h2 class="text-base sm:text-lg font-extrabold text-slate-900">Top International Destinations</h2>
+                        <span class="text-xs font-semibold text-brand">Asia &amp; Beyond</span>
+                    </div>
+                    <div id="topIntlGrid" class="grid grid-cols-1 sm:grid-cols-2 gap-3"></div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Professional Trip Builder Workspace -->
+    <main id="builderWorkspace" class="max-w-7xl mx-auto w-full px-4 sm:px-6 py-8 flex-1">
+        <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-3 mb-5">
+            <div>
+                <span class="text-xs font-bold uppercase tracking-wider text-brand">Custom Itinerary Builder</span>
+                <h2 class="text-xl sm:text-2xl font-extrabold text-slate-900 mt-0.5">Configure your trip details</h2>
+            </div>
+            <div class="flex items-center gap-2 text-xs font-semibold text-slate-500">
+                <span>Step <strong id="stepNumText" class="text-slate-900">1</strong> of 10</span>
+                <span class="w-28 h-2 rounded-full bg-slate-200 overflow-hidden inline-block">
+                    <span id="builderProgressBar" class="block h-full bg-brand transition-all duration-300" style="width: 10%"></span>
+                </span>
+            </div>
+        </div>
+
+        <!-- Stepper Bar -->
+        <div id="stepStrip" class="flex items-center gap-1.5 overflow-x-auto thin-scroll pb-3 mb-4"></div>
+
+        <!-- Split Workspace: Left Interactive Form | Right Sticky Trip Summary -->
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+            <section id="stepCard" class="lg:col-span-8 bg-white rounded-2xl border border-slate-200 shadow-sm p-5 sm:p-7"></section>
+
+            <aside class="lg:col-span-4 bg-white rounded-2xl border border-slate-200 shadow-sm p-5 sticky top-32">
+                <div class="flex items-center justify-between pb-3 mb-4 border-b border-slate-100">
+                    <h3 class="text-sm font-extrabold text-slate-900">Trip Summary</h3>
+                    <span id="summaryCurrBadge" class="px-2 py-0.5 rounded bg-slate-100 text-[11px] font-bold text-slate-600">PHP</span>
+                </div>
+                <div id="liveSummarySidebar" class="space-y-3 text-xs"></div>
+                <div class="mt-5 pt-4 border-t border-slate-100">
+                    <button type="button" onclick="openTermsModal()"
+                        class="w-full py-3 rounded-xl bg-brand hover:bg-brandDark text-white font-bold text-sm transition shadow-sm">
+                        Review &amp; Get Quotation
+                    </button>
+                    <p class="text-[11px] text-slate-400 text-center mt-2">No payment required to request a quote.</p>
+                </div>
+            </aside>
+        </div>
+    </main>
+
+    <!-- Footer -->
+    <footer class="bg-white border-t border-slate-200 py-6 mt-8">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 flex flex-col sm:flex-row items-center justify-between gap-2 text-xs text-slate-500">
+            <span class="font-semibold text-slate-700">Alvir's Trip Planner</span>
+            <span>Custom Philippine &amp; International Travel Quotation Builder</span>
+        </div>
+    </footer>
+
+    <!-- Language & Currency Modal -->
+    <div id="localeModal" class="hidden fixed inset-0 z-50 bg-slate-950/50 backdrop-blur-xs flex items-center justify-center p-4" onclick="if(event.target===this) closeLocaleModal()">
+        <div class="w-full max-w-xl rounded-2xl overflow-hidden bg-white shadow-2xl border border-slate-200 fade-up">
+            <div class="px-6 pt-4 border-b border-slate-200 flex items-center justify-between">
+                <div class="flex items-center gap-6">
+                    <button type="button" id="localeTabLang" onclick="switchLocaleTab('language')" class="pb-3 text-sm font-bold border-b-2 border-brand text-brand">Language</button>
+                    <button type="button" id="localeTabCurr" onclick="switchLocaleTab('currency')" class="pb-3 text-sm font-semibold border-b-2 border-transparent text-slate-500">Currency</button>
+                </div>
+                <button type="button" onclick="closeLocaleModal()" class="w-8 h-8 rounded-full hover:bg-slate-100 text-slate-500 font-bold text-sm">✕</button>
+            </div>
+            <div id="localeModalBody" class="p-6 max-h-[65vh] overflow-y-auto thin-scroll"></div>
+        </div>
+    </div>
+
+    <!-- Destination Guide Modal -->
+    <div id="destDetailModal" class="hidden fixed inset-0 z-50 bg-slate-950/60 backdrop-blur-xs flex items-center justify-center p-4 overflow-y-auto" onclick="if(event.target===this) closeDestDetailModal()">
+        <div id="destDetailBox" class="w-full max-w-2xl rounded-2xl overflow-hidden bg-white shadow-2xl border border-slate-200 my-auto fade-up"></div>
+    </div>
+
+    <!-- Terms & Conditions Modal -->
+    <div id="termsModal" class="hidden fixed inset-0 z-50 bg-slate-950/60 backdrop-blur-xs flex items-center justify-center p-4" onclick="if(event.target===this) closeTermsModal()">
+        <div class="w-full max-w-md rounded-2xl overflow-hidden bg-white shadow-2xl border border-slate-200 fade-up">
+            <div class="bg-slate-900 text-white px-5 py-4 flex items-center justify-between">
+                <div>
+                    <p class="text-[10px] uppercase tracking-wider font-bold text-brand">Policy Check</p>
+                    <h3 class="text-base font-extrabold mt-0.5">Terms &amp; Conditions</h3>
+                </div>
+                <button type="button" onclick="closeTermsModal()" class="text-slate-400 hover:text-white text-sm font-bold">✕</button>
+            </div>
+            <div class="p-5 space-y-3">
+                <div class="p-3.5 rounded-xl bg-slate-50 border border-slate-200 text-xs leading-relaxed">
+                    <div class="font-bold text-slate-900 mb-1">1. Lowest Price Match Guarantee</div>
+                    <p class="text-slate-600">If you find a lower published rate for the exact same travel dates and inclusions, share the screenshot so we can match or beat it.</p>
+                </div>
+                <div class="p-3.5 rounded-xl bg-slate-50 border border-slate-200 text-xs leading-relaxed">
+                    <div class="font-bold text-slate-900 mb-1">2. Weather &amp; Force Majeure Policy</div>
+                    <p class="text-slate-600">In case of typhoon, Coast Guard gale warning, or flight disruption, tours will be rebooked or adjusted according to supplier safety policies.</p>
+                </div>
+                <label class="flex items-start gap-2.5 p-3 rounded-xl bg-teal-50 border border-teal-200 cursor-pointer">
+                    <input type="checkbox" id="modalTermsCheckbox" class="mt-0.5 w-4 h-4 accent-teal-600" onchange="toggleModalConfirmBtn()">
+                    <span class="text-xs font-semibold text-slate-800">I have read and agree to both Terms &amp; Conditions above.</span>
+                </label>
+            </div>
+            <div class="px-5 py-3.5 bg-slate-50 border-t border-slate-200 flex items-center justify-between gap-2">
+                <button type="button" onclick="closeTermsModal()" class="px-4 py-2 rounded-lg border border-slate-300 text-xs font-semibold text-slate-600 hover:bg-slate-100">Cancel</button>
+                <button type="button" id="btnConfirmTermsModal" disabled onclick="confirmTermsAndShowReceipt()"
+                    class="px-5 py-2 rounded-lg bg-brand hover:bg-brandDark text-white font-bold text-xs disabled:opacity-40 transition">
+                    Confirm &amp; Generate Receipt
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Quotation Receipt Modal -->
+    <div id="receiptModal" class="hidden fixed inset-0 z-50 bg-slate-950/70 backdrop-blur-xs flex items-center justify-center p-4 overflow-y-auto">
+        <div class="w-full max-w-lg my-auto fade-up">
+            <div class="flex items-center justify-between text-white mb-2 px-1 no-print">
+                <span class="text-xs font-bold">Official Quotation Request Summary</span>
+                <button type="button" onclick="closeReceiptModal()" class="px-3 py-1 rounded-full bg-white/15 hover:bg-white/25 text-xs font-semibold">✕ Close</button>
+            </div>
+            <div class="bg-white rounded-2xl shadow-2xl border border-slate-200 overflow-hidden">
+                <div class="bg-navy text-white p-5 flex items-center justify-between">
+                    <div>
+                        <div class="text-lg font-extrabold">alvir<span class="text-brand">trips</span></div>
+                        <p class="text-[11px] text-slate-300">Custom Travel Quotation Summary</p>
+                    </div>
+                    <div class="text-right text-[11px]">
+                        <div class="font-bold text-brand" id="receiptRefNo">AT-2026</div>
+                        <div class="text-slate-300" id="receiptDate">Today</div>
+                    </div>
+                </div>
+                <div id="receiptBody" class="p-5 sm:p-6 space-y-2.5 text-xs border-b border-slate-100"></div>
+                <div class="p-5 bg-slate-50 space-y-3 no-print">
+                    <div id="receiptSendPrompt" class="p-3 rounded-xl bg-teal-50 border border-teal-200 text-xs font-semibold text-teal-900 text-center">
+                        Screenshot this receipt or copy the summary text and send it to Alvir for your personalized rates.
+                    </div>
+                    <div class="grid grid-cols-2 gap-2.5">
+                        <button type="button" onclick="copySummary()" class="py-2.5 rounded-xl bg-navy hover:bg-slate-800 text-white font-bold text-xs transition">Copy Summary Text</button>
+                        <button type="button" onclick="window.print()" class="py-2.5 rounded-xl bg-brand hover:bg-brandDark text-white font-bold text-xs transition">Save / Print PDF</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const nowInit = new Date();
+
+        const state = {
+            currentStep: 0,
+            language: 'en',
+            currency: 'PHP',
+            localeActiveTab: 'language',
+            destinationTab: 'local',
+            selectedCountry: '',
+            openCountryDropdown: '',
+            destination: '',
+            isOtherDestination: false,
+            customDestination: '',
+            calViewYear: nowInit.getFullYear(),
+            calViewMonth: nowInit.getMonth(),
+            isDraggingCalendar: false,
+            dragAnchorDate: '',
+            hoverDate: '',
+            duration: '4D3N',
+            customDays: 4,
+            customNights: 3,
+            dateFlexible: false,
+            startDate: '',
+            endDate: '',
+            flexibleWithWeekdays: true,
+            pax: 0,
+            ageCounts: { adult: 0, senior: 0, infant: 0, child: 0 },
+            rooms: 1,
+            roomAssignments: [{ adult: 0, senior: 0, infant: 0, child: 0 }],
+            accommodation: '3-Star Midrange Hotel',
+            customAccommodation: '',
+            occasion: 'Just Exploring / Barkada',
+            customOccasion: '',
+            budgetIndex: 1,
+            isCustomBudget: false,
+            customBudget: '',
+            inclusions: ['Hotel / Accommodation', 'Airport / Port Transfers'],
+            customInclusion: '',
+            departureAirport: 'Manila (MNL)',
+            customAirport: '',
+            budgetAirlineOk: 'Yes',
+            referralSource: 'Facebook',
+            referrerName: '',
+            termsAgreed: false
+        };
+
+        const localDestinations = [
+            {
+                name: 'Coron, Palawan',
+                shortName: 'Coron',
+                tag: 'Lagoons & Wrecks',
+                slideImg: 'https://images.unsplash.com/photo-1518509562904-e7ef99cdcc86?auto=format&fit=crop&w=600&q=80',
+                bestMonths: 'November – May',
+                idealDuration: '4D3N or 5D4N',
+                overview: 'World-famous for towering limestone karst cliffs, crystal-clear freshwater lakes, twin lagoons, and WWII shipwreck snorkeling.',
+                mustVisit: ['Kayangan Lake & Viewdeck', 'Twin Lagoon & Barracuda Lake', 'Malcapuya Island', 'Mt. Tapyas Sunset Viewdeck'],
+                sampleHighlights: ['Day 1: Arrival · Mt. Tapyas & Maquinit Hot Spring', 'Day 2: Super Ultimate Island Hopping', 'Day 3: Island Escapade Tour', 'Day 4: Departure']
+            },
+            {
+                name: 'El Nido, Palawan',
+                shortName: 'El Nido',
+                tag: 'Big & Small Lagoons',
+                slideImg: 'https://images.unsplash.com/photo-1537956965359-7573183d1f57?auto=format&fit=crop&w=600&q=80',
+                bestMonths: 'November – May',
+                idealDuration: '4D3N or 5D4N',
+                overview: 'Bacuit Bay’s crown jewel featuring emerald lagoons, hidden beaches, dramatic marble cliffs, and beachfront sunsets.',
+                mustVisit: ['Big Lagoon & Secret Lagoon', 'Snake Island & Cudugnon Cave', 'Hidden Beach', 'Nacpan Twin Beach'],
+                sampleHighlights: ['Day 1: Arrival · Las Cabanas Sunset', 'Day 2: El Nido Tour A', 'Day 3: El Nido Tour C', 'Day 4: Departure']
+            },
+            {
+                name: 'Boracay',
+                shortName: 'Boracay',
+                tag: 'White Beach Sunset',
+                slideImg: 'https://images.unsplash.com/photo-1507525428034-b723cf961d3e?auto=format&fit=crop&w=600&q=80',
+                bestMonths: 'November – May',
+                idealDuration: '3D2N or 4D3N',
+                overview: 'Iconic 4-kilometer powdery white sand beach with effortless island hopping, paraw sunset sailing, and vibrant dining.',
+                mustVisit: ['White Beach Stations 1–3', 'Puka Shell Beach', 'Crystal Cove & Magic Island', 'Sunset Paraw Sailing'],
+                sampleHighlights: ['Day 1: Arrival · Paraw Sailing', 'Day 2: Island Hopping & Buffet', 'Day 3: Water Sports', 'Day 4: Departure']
+            },
+            {
+                name: 'Cebu',
+                shortName: 'Cebu',
+                tag: 'Waterfalls & Sardines',
+                slideImg: 'https://images.unsplash.com/photo-1589308078059-be1415eab4c3?auto=format&fit=crop&w=600&q=80',
+                bestMonths: 'December – May',
+                idealDuration: '4D3N or 5D4N',
+                overview: 'Thrilling canyoneering adventures, million-sardine runs, marine sanctuaries, and rich heritage.',
+                mustVisit: ['Kawasan Falls Canyoneering', 'Moalboal Sardine Run', 'Oslob Whale Shark', 'Sirao Flower Garden'],
+                sampleHighlights: ['Day 1: Cebu Heritage Tour', 'Day 2: Oslob & Moalboal', 'Day 3: Kawasan Canyoneering', 'Day 4: Departure']
+            },
+            {
+                name: 'Siargao',
+                shortName: 'Siargao',
+                tag: 'Surf & Palm View',
+                slideImg: 'https://images.unsplash.com/photo-1544551763-46a013bb70d5?auto=format&fit=crop&w=600&q=80',
+                bestMonths: 'March – October',
+                idealDuration: '4D3N or 5D4N',
+                overview: 'The Surfing Capital of the Philippines famed for Cloud 9 waves, coconut palm forests, and tri-island hopping.',
+                mustVisit: ['Cloud 9 Boardwalk', 'Tri-Island Hopping', 'Sugba Lagoon', 'Magpupungko Rock Pools'],
+                sampleHighlights: ['Day 1: Arrival · Cloud 9 Sunset', 'Day 2: Tri-Island Hopping', 'Day 3: Land Tour & Lagoon', 'Day 4: Departure']
+            },
+            {
+                name: 'Bohol',
+                shortName: 'Bohol',
+                tag: 'Chocolate Hills',
+                slideImg: 'https://images.unsplash.com/photo-1590073844006-33379778ae09?auto=format&fit=crop&w=600&q=80',
+                bestMonths: 'December – May',
+                idealDuration: '3D2N or 4D3N',
+                overview: 'Home to the Chocolate Hills, Philippine tarsiers, emerald river cruises, and Panglao’s white beaches.',
+                mustVisit: ['Chocolate Hills Complex', 'Tarsier Sanctuary', 'Loboc River Cruise', 'Balicasag Island'],
+                sampleHighlights: ['Day 1: Alona Beach', 'Day 2: Countryside Tour', 'Day 3: Island Hopping', 'Day 4: Departure']
+            },
+            {
+                name: 'Batanes',
+                shortName: 'Batanes',
+                tag: 'Rolling Hills & Stone',
+                slideImg: 'https://images.unsplash.com/photo-1506744038136-46273834b3fb?auto=format&fit=crop&w=600&q=80',
+                bestMonths: 'March – June',
+                idealDuration: '4D3N',
+                overview: 'Windswept rolling pastures, Pacific cliffs, centuries-old Ivatan stone houses, and iconic lighthouses.',
+                mustVisit: ['Vayang Rolling Hills', 'Basco Lighthouse', 'Sabtang Stone Houses', 'Marlboro Country'],
+                sampleHighlights: ['Day 1: North Batan Tour', 'Day 2: Sabtang Island', 'Day 3: South Batan Tour', 'Day 4: Departure']
+            }
+        ];
+
+        const internationalCountries = [
+            {
+                country: 'Taiwan',
+                code: 'TW',
+                routes: [{
+                    label: 'Taipei, Taiwan',
+                    shortName: 'Taipei',
+                    tag: 'Taipei 101 & Jiufen',
+                    slideImg: 'https://images.unsplash.com/photo-1508248467877-aec1b08de376?auto=format&fit=crop&w=600&q=80',
+                    bestMonths: 'October – April',
+                    idealDuration: '4D3N or 5D4N',
+                    overview: 'Visa-free for Philippine passport holders! Night markets, lantern-lit mountain towns, and modern Taipei.',
+                    mustVisit: ['Taipei 101', 'Jiufen Old Street', 'Shifen Sky Lanterns', 'Yehliu Geopark'],
+                    sampleHighlights: ['Day 1: Arrival · Ximending', 'Day 2: North Coast Tour', 'Day 3: Taipei City & Markets', 'Day 4: Departure']
+                }, {
+                    label: 'Taipei & Taichung, Taiwan',
+                    shortName: 'Taichung',
+                    tag: 'Sun Moon Lake',
+                    slideImg: 'https://images.unsplash.com/photo-1552993873-0dd1110e025f?auto=format&fit=crop&w=600&q=80',
+                    bestMonths: 'October – April',
+                    idealDuration: '5D4N',
+                    overview: 'Pair Taipei’s city sights with Sun Moon Lake, floral farms, and colorful art villages.',
+                    mustVisit: ['Sun Moon Lake', 'Zhongshe Flower Market', 'Rainbow Village', 'Fengjia Night Market'],
+                    sampleHighlights: ['Day 1: Taichung Arrival', 'Day 2: Sun Moon Lake', 'Day 3: Jiufen & Shifen', 'Day 4: Taipei Tour', 'Day 5: Departure']
+                }]
+            },
+            {
+                country: 'Vietnam',
+                code: 'VN',
+                routes: [{
+                    label: 'Da Nang & Hoi An, Vietnam',
+                    shortName: 'Da Nang',
+                    tag: 'Golden Bridge & Lanterns',
+                    slideImg: 'https://images.unsplash.com/photo-1559592413-7cec4d0cae2b?auto=format&fit=crop&w=600&q=80',
+                    bestMonths: 'February – August',
+                    idealDuration: '4D3N or 5D4N',
+                    overview: 'Ba Na Hills’ Golden Bridge, My Khe Beach, and lantern-draped Hoi An Old Town.',
+                    mustVisit: ['Ba Na Hills & Golden Bridge', 'Hoi An Ancient Town', 'Marble Mountains', 'My Khe Beach'],
+                    sampleHighlights: ['Day 1: Dragon Bridge', 'Day 2: Ba Na Hills', 'Day 3: Hoi An Old Town', 'Day 4: Departure']
+                }, {
+                    label: 'Hanoi & Sapa, Vietnam',
+                    shortName: 'Hanoi & Sapa',
+                    tag: 'Fansipan & Terraces',
+                    slideImg: 'https://images.unsplash.com/photo-1528127269322-539801943592?auto=format&fit=crop&w=600&q=80',
+                    bestMonths: 'Sept – Nov & Mar – May',
+                    idealDuration: '5D4N',
+                    overview: 'Hanoi’s Old Quarter paired with misty peaks, Fansipan cable cars, and terraced valleys in Sapa.',
+                    mustVisit: ['Fansipan Peak Cable Car', 'Cat Cat Village', 'Hanoi Old Quarter', 'Train Street'],
+                    sampleHighlights: ['Day 1: Hanoi Arrival', 'Day 2: Transfer to Sapa', 'Day 3: Fansipan Peak', 'Day 4: Back to Hanoi', 'Day 5: Departure']
+                }, {
+                    label: 'Ho Chi Minh, Vietnam',
+                    shortName: 'Ho Chi Minh',
+                    tag: 'Saigon & Mekong',
+                    slideImg: 'https://images.unsplash.com/photo-1583417319070-4a69db38a482?auto=format&fit=crop&w=600&q=80',
+                    bestMonths: 'December – April',
+                    idealDuration: '3D2N or 4D3N',
+                    overview: 'French colonial architecture, Cu Chi Tunnels, Mekong Delta cruises, and street food.',
+                    mustVisit: ['Cu Chi Tunnels', 'Mekong Delta', 'Cafe Apartments', 'Ben Thanh Market'],
+                    sampleHighlights: ['Day 1: Saigon Night Market', 'Day 2: Cu Chi Tunnels', 'Day 3: Mekong Delta', 'Day 4: Departure']
+                }]
+            },
+            {
+                country: 'Thailand',
+                code: 'TH',
+                routes: [{
+                    label: 'Bangkok, Thailand',
+                    shortName: 'Bangkok',
+                    tag: 'Temples & Shopping',
+                    slideImg: 'https://images.unsplash.com/photo-1508009603885-50cf7c579365?auto=format&fit=crop&w=600&q=80',
+                    bestMonths: 'November – February',
+                    idealDuration: '4D3N',
+                    overview: 'Golden riverside temples, Chao Phraya dinner cruises, and wholesale shopping.',
+                    mustVisit: ['Wat Arun & Wat Pho', 'Chao Phraya Cruise', 'Floating Market', 'Chatuchak & Pratunam'],
+                    sampleHighlights: ['Day 1: Jodd Fairs', 'Day 2: Temples & Cruise', 'Day 3: Shopping & Markets', 'Day 4: Departure']
+                }]
+            },
+            {
+                country: 'Hong Kong',
+                code: 'HK',
+                routes: [{
+                    label: 'Hong Kong',
+                    shortName: 'Hong Kong',
+                    tag: 'Disneyland & Peak',
+                    slideImg: 'https://images.unsplash.com/photo-1536599018102-9f803c140fc1?auto=format&fit=crop&w=600&q=80',
+                    bestMonths: 'October – March',
+                    idealDuration: '4D3N',
+                    overview: 'Harbour skylines, Disneyland, Peak Tram panoramic views, and dim sum feasts.',
+                    mustVisit: ['Hong Kong Disneyland', 'Victoria Peak Tram', 'Avenue of Stars', 'Ngong Ping 360'],
+                    sampleHighlights: ['Day 1: Avenue of Stars', 'Day 2: Disneyland', 'Day 3: Peak & Mong Kok', 'Day 4: Citygate Outlets']
+                }]
+            },
+            {
+                country: 'Macau',
+                code: 'MO',
+                routes: [{
+                    label: 'Macau',
+                    shortName: 'Macau',
+                    tag: 'Heritage & Cotai',
+                    slideImg: 'https://images.unsplash.com/photo-1555881400-74d7acaacd8b?auto=format&fit=crop&w=600&q=80',
+                    bestMonths: 'October – March',
+                    idealDuration: '3D2N',
+                    overview: 'Portuguese UNESCO heritage streets, pastel egg tarts, and Cotai Strip resorts.',
+                    mustVisit: ['Ruins of St. Paul’s', 'The Venetian & Parisian', 'Wynn Palace SkyCab', 'Taipa Village'],
+                    sampleHighlights: ['Day 1: Cotai Strip', 'Day 2: Heritage Walk', 'Day 3: Departure']
+                }]
+            },
+            {
+                country: 'Singapore & Malaysia',
+                code: 'SGMY',
+                routes: [{
+                    label: 'Singapore to Malaysia (Kuala Lumpur)',
+                    shortName: 'Singapore',
+                    tag: 'Twin-Country Tour',
+                    slideImg: 'https://images.unsplash.com/photo-1525625293386-3f8f99389edd?auto=format&fit=crop&w=600&q=80',
+                    bestMonths: 'February – August',
+                    idealDuration: '5D4N or 6D5N',
+                    overview: 'Futuristic Singapore paired with Kuala Lumpur’s Petronas Twin Towers & Genting Highlands.',
+                    mustVisit: ['Jewel Changi & Merlion', 'Universal Studios SG', 'Petronas Twin Towers', 'Batu Caves'],
+                    sampleHighlights: ['Day 1: Singapore City', 'Day 2: USS Sentosa', 'Day 3: Coach to KL', 'Day 4: Batu Caves', 'Day 5: Departure']
+                }]
+            },
+            {
+                country: 'Indonesia',
+                code: 'ID',
+                routes: [{
+                    label: 'Bali, Indonesia',
+                    shortName: 'Bali',
+                    tag: 'Ubud & Nusa Penida',
+                    slideImg: 'https://images.unsplash.com/photo-1537996194471-e657df975ab4?auto=format&fit=crop&w=600&q=80',
+                    bestMonths: 'April – October',
+                    idealDuration: '4D3N or 5D4N',
+                    overview: 'Emerald rice terraces, clifftop ocean temples, and dramatic Nusa Penida cliffs.',
+                    mustVisit: ['Nusa Penida Kelingking', 'Ubud Rice Terraces', 'Lempuyang Temple', 'Uluwatu Sunset'],
+                    sampleHighlights: ['Day 1: Seminyak Sunset', 'Day 2: Nusa Penida', 'Day 3: Ubud Tour', 'Day 4: Uluwatu']
+                }]
+            }
+        ];
+
+        const internationalDestinations = internationalCountries.flatMap(c =>
+            c.routes.map(r => ({ ...r, name: r.label, country: c.country }))
+        );
+        const allDestinations = [...localDestinations, ...internationalDestinations];
+
+        function findDestinationInfo(name) {
+            return allDestinations.find(d => d.name === name) || localDestinations[0];
+        }
+
+        // --- Render Top Local & Top International Thumbnail Grids ---
+        function renderTopDestinations() {
+            const localGrid = document.getElementById('topLocalGrid');
+            const intlGrid = document.getElementById('topIntlGrid');
+            if (localGrid) {
+                localGrid.innerHTML = localDestinations.slice(0, 6).map(d => `
+                    <button type="button" onclick="selectDestination('${d.name.replace(/'/g, "\\'")}', true)"
+                        class="flex items-center gap-3 p-2 rounded-xl hover:bg-slate-50 border border-transparent hover:border-slate-200 transition text-left group">
+                        <img src="${d.slideImg}" alt="${d.name}" class="w-14 h-14 rounded-xl object-cover shrink-0 shadow-2xs group-hover:scale-105 transition">
+                        <div class="min-w-0">
+                            <div class="text-sm font-bold text-slate-900 truncate">${d.shortName}</div>
+                            <div class="text-[11px] text-slate-500 truncate">${d.tag}</div>
+                        </div>
+                    </button>
+                `).join('');
+            }
+            if (intlGrid) {
+                intlGrid.innerHTML = internationalDestinations.slice(0, 6).map(d => `
+                    <button type="button" onclick="selectDestination('${d.name.replace(/'/g, "\\'")}', true)"
+                        class="flex items-center gap-3 p-2 rounded-xl hover:bg-slate-50 border border-transparent hover:border-slate-200 transition text-left group">
+                        <img src="${d.slideImg}" alt="${d.name}" class="w-14 h-14 rounded-xl object-cover shrink-0 shadow-2xs group-hover:scale-105 transition">
+                        <div class="min-w-0">
+                            <div class="text-sm font-bold text-slate-900 truncate">${d.shortName}</div>
+                            <div class="text-[11px] text-slate-500 truncate">${d.tag}</div>
+                        </div>
+                    </button>
+                `).join('');
+            }
+        }
+
+        // --- Hero Search Bar & Dropdown Logic ---
+        function openSearchDropdown() {
+            const panel = document.getElementById('searchDropdownPanel');
+            if (panel) panel.classList.remove('hidden');
+            renderSearchResults(document.getElementById('heroSearchInput')?.value || '');
+        }
+
+        function closeSearchDropdown() {
+            const panel = document.getElementById('searchDropdownPanel');
+            if (panel) panel.classList.add('hidden');
+        }
+
+        function handleSearchInput(val) {
+            openSearchDropdown();
+            renderSearchResults(val);
+        }
+
+        function renderSearchResults(query) {
+            const area = document.getElementById('searchResultsArea');
+            if (!area) return;
+            const q = (query || '').trim().toLowerCase();
+
+            if (!q) {
+                area.innerHTML = `
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                        <div>
+                            <div class="text-xs font-bold text-slate-900 mb-2.5">Top Local Destinations</div>
+                            <div class="space-y-1.5">
+                                ${localDestinations.slice(0, 4).map(d => `
+                                    <button type="button" onclick="pickSearchDestination('${d.name.replace(/'/g, "\\'")}')"
+                                        class="w-full flex items-center gap-2.5 p-1.5 rounded-xl hover:bg-slate-50 text-left">
+                                        <img src="${d.slideImg}" class="w-10 h-10 rounded-lg object-cover shrink-0">
+                                        <span class="text-xs font-semibold text-slate-800">${d.shortName}</span>
+                                    </button>
+                                `).join('')}
+                            </div>
+                        </div>
+                        <div>
+                            <div class="text-xs font-bold text-slate-900 mb-2.5">Top International Destinations</div>
+                            <div class="space-y-1.5">
+                                ${internationalDestinations.slice(0, 4).map(d => `
+                                    <button type="button" onclick="pickSearchDestination('${d.name.replace(/'/g, "\\'")}')"
+                                        class="w-full flex items-center gap-2.5 p-1.5 rounded-xl hover:bg-slate-50 text-left">
+                                        <img src="${d.slideImg}" class="w-10 h-10 rounded-lg object-cover shrink-0">
+                                        <span class="text-xs font-semibold text-slate-800">${d.shortName}</span>
+                                    </button>
+                                `).join('')}
+                            </div>
+                        </div>
+                    </div>
+                `;
+                return;
+            }
+
+            const matches = allDestinations.filter(d =>
+                d.name.toLowerCase().includes(q) ||
+                d.tag.toLowerCase().includes(q) ||
+                (d.country && d.country.toLowerCase().includes(q))
+            );
+
+            if (!matches.length) {
+                area.innerHTML = `
+                    <div class="p-4 text-center">
+                        <p class="text-xs text-slate-500 mb-2">No exact match for "<strong>${query}</strong>".</p>
+                        <button type="button" onclick="useCustomSearchDestination('${query.replace(/'/g, "\\'")}')"
+                            class="px-4 py-2 rounded-lg bg-brand text-white text-xs font-bold">
+                            Use "${query}" as custom destination
+                        </button>
+                    </div>
+                `;
+                return;
+            }
+
+            area.innerHTML = `
+                <div class="text-xs font-bold text-slate-500 mb-2">Search Results (${matches.length})</div>
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 max-h-60 overflow-y-auto thin-scroll">
+                    ${matches.map(d => `
+                        <button type="button" onclick="pickSearchDestination('${d.name.replace(/'/g, "\\'")}')"
+                            class="flex items-center gap-3 p-2 rounded-xl hover:bg-slate-50 border border-transparent hover:border-slate-200 text-left">
+                            <img src="${d.slideImg}" class="w-11 h-11 rounded-lg object-cover shrink-0">
+                            <div class="min-w-0">
+                                <div class="text-xs font-bold text-slate-900 truncate">${d.name}</div>
+                                <div class="text-[11px] text-slate-500 truncate">${d.tag}</div>
+                            </div>
+                        </button>
+                    `).join('')}
+                </div>
+            `;
+        }
+
+        function pickSearchDestination(name) {
+            const input = document.getElementById('heroSearchInput');
+            if (input) input.value = name;
+            closeSearchDropdown();
+            selectDestination(name, true);
+        }
+
+        function useCustomSearchDestination(name) {
+            state.isOtherDestination = true;
+            state.customDestination = name;
+            state.destination = '';
+            closeSearchDropdown();
+            updateUI();
+            renderStep();
+            scrollToBuilder();
+        }
+
+        function executeHeroSearch() {
+            const val = (document.getElementById('heroSearchInput')?.value || '').trim();
+            if (!val) { openSearchDropdown(); return; }
+            const match = allDestinations.find(d => d.name.toLowerCase().includes(val.toLowerCase()));
+            if (match) pickSearchDestination(match.name);
+            else useCustomSearchDestination(val);
+        }
+
+        document.addEventListener('click', (e) => {
+            const hero = document.getElementById('heroSection');
+            if (hero && !hero.contains(e.target)) closeSearchDropdown();
+        });
+
+        function showHome() { window.scrollTo({ top: 0, behavior: 'smooth' }); }
+        function scrollToBuilder() { document.getElementById('builderWorkspace')?.scrollIntoView({ behavior: 'smooth', block: 'start' }); }
+        function scrollToDestinations(tab) {
+            if (tab === 'local' || tab === 'intl') { state.destinationTab = tab; renderStep(); }
+            document.getElementById('topDestSection')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        }
+        function jumpToStep(idx) {
+            goToStep(idx);
+            scrollToBuilder();
+        }
+
+        // --- Localization & Currency ---
+        const suggestedLanguages = [
+            { code: 'en', label: 'English', short: 'English' },
+            { code: 'tl', label: 'Tagalog', short: 'Tagalog' }
+        ];
+        const currencyList = [
+            { code: 'PHP', symbol: '₱', name: 'Philippine Peso', rate: 1 },
+            { code: 'USD', symbol: '$', name: 'US Dollar', rate: 0.0172 },
+            { code: 'SGD', symbol: 'S$', name: 'Singapore Dollar', rate: 0.0232 },
+            { code: 'HKD', symbol: 'HK$', name: 'Hong Kong Dollar', rate: 0.134 },
+            { code: 'JPY', symbol: '¥', name: 'Japanese Yen', rate: 2.65 },
+            { code: 'KRW', symbol: '₩', name: 'South Korean Won', rate: 24.5 },
+            { code: 'THB', symbol: '฿', name: 'Thai Baht', rate: 0.59 },
+            { code: 'VND', symbol: '₫', name: 'Vietnamese Dong', rate: 438 },
+            { code: 'MYR', symbol: 'RM', name: 'Malaysian Ringgit', rate: 0.077 },
+            { code: 'EUR', symbol: '€', name: 'Euro', rate: 0.0163 }
+        ];
+        const budgetTiersPHP = [
+            { min: 3000, max: 4999 },
+            { min: 5000, max: 6000 },
+            { min: 6001, max: 10000 },
+            { min: 10001, max: 15000 },
+            { min: 15001, max: 20000 },
+            { min: 20001, max: null }
+        ];
+        const stepsMeta = {
+            en: [
+                { short: 'Destination', title: 'Where do you want to go?' },
+                { short: 'Dates', title: 'Select travel dates & duration' },
+                { short: 'Travelers', title: 'Total travelers & age breakdown' },
+                { short: 'Rooms', title: 'Rooms & guest assignment' },
+                { short: 'Stay', title: 'Preferred accommodation type' },
+                { short: 'Occasion', title: 'Trip occasion' },
+                { short: 'Budget', title: 'Target budget per pax' },
+                { short: 'Inclusions', title: 'Select package inclusions' },
+                { short: 'Flights', title: 'Preferred flights & airline type' },
+                { short: 'Review', title: 'Review & generate quotation' }
+            ],
+            tl: [
+                { short: 'Destinasyon', title: 'Saan mo gustong pumunta?' },
+                { short: 'Petsa', title: 'Piliin ang petsa at tagal ng byahe' },
+                { short: 'Travelers', title: 'Ilang travelers at edad' },
+                { short: 'Kwarto', title: 'Ilang kwarto at hati-hati ng guests' },
+                { short: 'Hotel', title: 'Preferred accommodation type' },
+                { short: 'Okasyon', title: 'Anong okasyon?' },
+                { short: 'Budget', title: 'Target budget bawat tao' },
+                { short: 'Inclusions', title: 'Ano-ano ang gusto mong kasama?' },
+                { short: 'Flights', title: 'Preferred airport at airline' },
+                { short: 'Review', title: 'I-review at kunin ang quotation' }
+            ]
+        };
+        const ageCategories = [
+            { key: 'adult', label: 'Adult', sub: '18 to 59 yrs' },
+            { key: 'senior', label: 'Senior', sub: '60 yrs & above' },
+            { key: 'infant', label: 'Infant', sub: '2 yrs & below' },
+            { key: 'child', label: 'Children', sub: '3 to 17 yrs' }
+        ];
+
+        function getActiveCurrencyObj() { return currencyList.find(c => c.code === state.currency) || currencyList[0]; }
+        function formatMoney(php) {
+            const c = getActiveCurrencyObj();
+            const val = php * c.rate;
+            const rounded = (c.code === 'JPY' || c.code === 'KRW' || c.code === 'VND') ? Math.round(val / 10) * 10 : Math.round(val);
+            return `${c.symbol}${rounded.toLocaleString('en-US')}`;
+        }
+        function getFormattedBudgetLabel(idx) {
+            const t = budgetTiersPHP[idx];
+            if (!t) return 'Custom';
+            return t.max === null ? `${formatMoney(t.min)}+` : `${formatMoney(t.min)} – ${formatMoney(t.max)}`;
+        }
+        function getCurrentBudgetDisplay() {
+            return state.isCustomBudget ? (state.customBudget.trim() || 'Custom Budget') : getFormattedBudgetLabel(state.budgetIndex);
+        }
+        function openLocaleModal(tab = 'language') {
+            state.localeActiveTab = tab;
+            document.getElementById('localeModal')?.classList.remove('hidden');
+            renderLocaleModal();
+        }
+        function closeLocaleModal() { document.getElementById('localeModal')?.classList.add('hidden'); }
+        function switchLocaleTab(tab) { state.localeActiveTab = tab; renderLocaleModal(); }
+        function renderLocaleModal() {
+            document.getElementById('localeTabLang').className = state.localeActiveTab === 'language' ? 'pb-3 text-sm font-bold border-b-2 border-brand text-brand' : 'pb-3 text-sm font-semibold border-b-2 border-transparent text-slate-500';
+            document.getElementById('localeTabCurr').className = state.localeActiveTab === 'currency' ? 'pb-3 text-sm font-bold border-b-2 border-brand text-brand' : 'pb-3 text-sm font-semibold border-b-2 border-transparent text-slate-500';
+            const body = document.getElementById('localeModalBody');
+            if (state.localeActiveTab === 'language') {
+                body.innerHTML = `<div class="grid grid-cols-2 gap-2">${suggestedLanguages.map(l => `
+                    <button type="button" onclick="state.language='${l.code}'; applyLocale(); closeLocaleModal();"
+                        class="p-3 rounded-xl text-left text-sm font-semibold flex justify-between ${state.language===l.code?'bg-teal-50 text-brandDark font-bold':'hover:bg-slate-50 text-slate-700'}">
+                        <span>${l.label}</span>${state.language===l.code?'<span>✓</span>':''}
+                    </button>`).join('')}</div>`;
+            } else {
+                body.innerHTML = `<div class="grid grid-cols-2 sm:grid-cols-3 gap-2">${currencyList.map(c => `
+                    <button type="button" onclick="state.currency='${c.code}'; applyLocale(); closeLocaleModal();"
+                        class="p-3 rounded-xl text-left text-xs flex justify-between ${state.currency===c.code?'bg-teal-50 text-brandDark font-bold':'hover:bg-slate-50 text-slate-700'}">
+                        <div><strong>${c.code}</strong> <span class="text-slate-400">${c.symbol}</span><div class="text-[11px] text-slate-500">${c.name}</div></div>
+                        ${state.currency===c.code?'<span>✓</span>':''}
+                    </button>`).join('')}</div>`;
+            }
+        }
+        function applyLocale() {
+            document.getElementById('headerLangLabel').textContent = state.language === 'tl' ? 'Tagalog' : 'English';
+            document.getElementById('headerCurrLabel').textContent = state.currency;
+            document.getElementById('summaryCurrBadge').textContent = state.currency;
+            document.getElementById('heroTitle').textContent = state.language === 'tl' ? 'Hanapin ang next trip mo' : 'Find your next trip';
+            updateUI();
+            renderStep();
+        }
+
+        // --- Dates & Drag Calendar ---
+        function toDateISO(d) { return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`; }
+        function parseDateISO(s) { if (!s) return null; const p = s.split('-').map(Number); return new Date(p[0], p[1]-1, p[2]); }
+        function addDaysISO(s, n) { const d = parseDateISO(s); d.setDate(d.getDate()+n); return toDateISO(d); }
+        function diffDaysISO(a, b) { return Math.round((parseDateISO(b) - parseDateISO(a)) / 86400000); }
+        function formatHumanDate(s) { const d = parseDateISO(s); return d ? d.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' }) : ''; }
+        function formatShortDate(s) { const d = parseDateISO(s); return d ? d.toLocaleDateString('en-US', { month: 'short', day: 'numeric' }) : ''; }
+        function syncDurationFromDates() {
+            if (!state.startDate) return;
+            const nights = Math.max(0, diffDaysISO(state.startDate, state.endDate || state.startDate));
+            const days = nights + 1;
+            const code = `${days}D${nights}N`;
+            state.duration = ['2D1N','3D2N','4D3N','5D4N','6D5N','7D6N'].includes(code) ? code : 'Custom';
+            state.customDays = days; state.customNights = nights;
+        }
+        function getResolvedDurationLabel() { return state.duration === 'Custom' ? `${state.customDays}D${state.customNights}N` : state.duration; }
+        function getResolvedDurationFull() {
+            const d = state.duration === 'Custom' ? state.customDays : parseInt(state.duration.split('D')[0], 10);
+            const n = state.duration === 'Custom' ? state.customNights : parseInt(state.duration.split('D')[1], 10);
+            return `${d}D${n}N`;
+        }
+        function handleCalPointerDown(iso) {
+            state.dateFlexible = false;
+            if (!state.isDraggingCalendar && state.startDate && !state.endDate && iso !== state.startDate) {
+                if (iso < state.startDate) { state.endDate = state.startDate; state.startDate = iso; }
+                else state.endDate = iso;
+                syncDurationFromDates(); updateUI(); renderStep(); return;
+            }
+            state.isDraggingCalendar = true; state.dragAnchorDate = iso; state.startDate = iso; state.endDate = ''; renderStep();
+        }
+        function handleCalPointerEnter(iso) {
+            if (!state.isDraggingCalendar || !state.dragAnchorDate) return;
+            if (iso < state.dragAnchorDate) { state.startDate = iso; state.endDate = state.dragAnchorDate; }
+            else { state.startDate = state.dragAnchorDate; state.endDate = iso; }
+            syncDurationFromDates(); updateUI(); renderStep();
+        }
+        document.addEventListener('pointerup', () => {
+            if (state.isDraggingCalendar) { state.isDraggingCalendar = false; syncDurationFromDates(); updateUI(); if (state.currentStep === 1) renderStep(); }
+        });
+        function shiftCalendarMonths(delta) {
+            const base = new Date(state.calViewYear, state.calViewMonth + delta, 1);
+            if (base < new Date(nowInit.getFullYear(), nowInit.getMonth(), 1)) return;
+            state.calViewYear = base.getFullYear(); state.calViewMonth = base.getMonth(); renderStep();
+        }
+        function buildSingleMonthHtml(year, month, todayISO) {
+            const title = new Date(year, month, 1).toLocaleDateString('en-US', { month: 'long', year: 'numeric' });
+            const firstW = new Date(year, month, 1).getDay();
+            const days = new Date(year, month + 1, 0).getDate();
+            const rStart = state.startDate, rEnd = state.endDate || state.startDate;
+            let cells = Array(firstW).fill('<div class="h-9"></div>').join('');
+            for (let d = 1; d <= days; d++) {
+                const iso = `${year}-${String(month+1).padStart(2,'0')}-${String(d).padStart(2,'0')}`;
+                const isPast = iso < todayISO;
+                const isEdge = iso === rStart || iso === rEnd;
+                const inRange = rStart && rEnd && iso > rStart && iso < rEnd;
+                if (isPast) cells += `<div class="h-9 flex items-center justify-center text-xs text-slate-300">${d}</div>`;
+                else cells += `<div onpointerdown="handleCalPointerDown('${iso}')" onpointerenter="handleCalPointerEnter('${iso}')"
+                    class="cal-cell h-9 flex items-center justify-center text-xs font-semibold cursor-pointer rounded-lg transition ${
+                        isEdge ? 'bg-brand text-white font-bold' : inRange ? 'bg-teal-50 text-brandDark' : 'text-slate-700 hover:bg-slate-100'
+                    }">${d}</div>`;
+            }
+            return `<div><div class="text-center font-bold text-sm text-slate-900 pb-2">${title}</div>
+                <div class="grid grid-cols-7 text-center text-[10px] font-bold text-slate-400 pb-1"><div>S</div><div>M</div><div>T</div><div>W</div><div>T</div><div>F</div><div>S</div></div>
+                <div class="grid grid-cols-7 gap-y-1">${cells}</div></div>`;
+        }
+
+        // --- Travelers & Rooms ---
+        function getAgeTotal() { return Object.values(state.ageCounts).reduce((a, b) => a + b, 0); }
+        function isStepTravelersValid() { return state.pax > 0 && getAgeTotal() === state.pax; }
+        function getAssignedForCat(k) { return state.roomAssignments.reduce((s, r) => s + (r[k] || 0), 0); }
+        function getTotalAssigned() { return ageCategories.reduce((s, c) => s + getAssignedForCat(c.key), 0); }
+        function isStepRoomsValid() { return state.rooms <= 1 || ageCategories.every(c => getAssignedForCat(c.key) === state.ageCounts[c.key]); }
+        function syncRooms() {
+            while (state.roomAssignments.length < state.rooms) state.roomAssignments.push({ adult:0, senior:0, infant:0, child:0 });
+            if (state.roomAssignments.length > state.rooms) state.roomAssignments = state.roomAssignments.slice(0, state.rooms);
+        }
+        function updateTotalPax(delta) { state.pax = Math.max(0, state.pax + delta); syncRooms(); updateUI(); renderStep(); }
+        function adjustAgeCount(k, delta) {
+            if (delta < 0 && state.ageCounts[k] <= 0) return;
+            state.ageCounts[k] += delta;
+            if (delta > 0 && state.pax < getAgeTotal()) state.pax = getAgeTotal();
+            syncRooms(); updateUI(); renderStep();
+        }
+        function setRoomCount(n) { state.rooms = Math.max(1, n); syncRooms(); updateUI(); renderStep(); }
+        function adjustRoomGuest(rIdx, k, delta) {
+            const rm = state.roomAssignments[rIdx];
+            if (delta > 0 && getAssignedForCat(k) >= state.ageCounts[k]) return;
+            if (delta < 0 && rm[k] <= 0) return;
+            rm[k] += delta; renderStep(); updateUI();
+        }
+        function autoBalanceRooms() {
+            syncRooms();
+            state.roomAssignments.forEach(r => ageCategories.forEach(c => r[c.key] = 0));
+            let cur = 0;
+            ageCategories.forEach(c => { for (let i = 0; i < state.ageCounts[c.key]; i++) { state.roomAssignments[cur % state.rooms][c.key]++; cur++; } });
+            renderStep(); updateUI();
+        }
+        function formatAgeSummary() {
+            const p = [];
+            if (state.ageCounts.adult) p.push(`${state.ageCounts.adult} Adult`);
+            if (state.ageCounts.senior) p.push(`${state.ageCounts.senior} Senior`);
+            if (state.ageCounts.infant) p.push(`${state.ageCounts.infant} Infant`);
+            if (state.ageCounts.child) p.push(`${state.ageCounts.child} Child`);
+            return p.length ? p.join(', ') : `${state.pax} Pax`;
+        }
+        function formatRoomSummary() {
+            if (state.rooms <= 1) return `1 Room (${formatAgeSummary()})`;
+            return state.roomAssignments.map((r, i) => {
+                const items = ageCategories.filter(c => r[c.key] > 0).map(c => `${r[c.key]} ${c.label}`);
+                return `Room ${i+1}: ${items.length ? items.join(', ') : 'Unassigned'}`;
+            }).join(' | ');
+        }
+
+        // --- Selection & Navigation ---
+        function getResolvedDestination() { return state.isOtherDestination ? (state.customDestination.trim() || 'Custom Destination') : (state.destination || 'Select destination'); }
+        function selectDestination(name, shouldScroll = false) {
+            state.destination = name; state.isOtherDestination = false; state.openCountryDropdown = '';
+            const isLocal = localDestinations.some(d => d.name === name);
+            state.destinationTab = isLocal ? 'local' : 'intl';
+            updateUI(); renderStep();
+            if (shouldScroll) scrollToBuilder();
+        }
+        function toggleInclusion(item) {
+            const i = state.inclusions.indexOf(item);
+            if (i >= 0) state.inclusions.splice(i, 1); else state.inclusions.push(item);
+            renderStep(); updateUI();
+        }
+
+        function updateUI() {
+            const steps = stepsMeta[state.language] || stepsMeta.en;
+            const pct = Math.round(((state.currentStep + 1) / steps.length) * 100);
+            document.getElementById('stepNumText').textContent = state.currentStep + 1;
+            document.getElementById('builderProgressBar').style.width = pct + '%';
+
+            document.getElementById('stepStrip').innerHTML = steps.map((s, idx) => `
+                <button type="button" onclick="goToStep(${idx})"
+                    class="px-3.5 py-2 rounded-xl text-xs font-bold whitespace-nowrap border transition ${
+                        idx === state.currentStep ? 'bg-navy text-white border-navy' :
+                        idx < state.currentStep ? 'bg-teal-50 text-brandDark border-teal-200' :
+                        'bg-white text-slate-500 border-slate-200 hover:border-slate-300'
+                    }">
+                    ${idx < state.currentStep ? '✓ ' : `${idx+1}. `}${s.short}
+                </button>
+            `).join('');
+
+            const dateStr = state.dateFlexible ? 'Flexible dates' : (state.startDate ? `${formatShortDate(state.startDate)}${state.endDate && state.endDate!==state.startDate?' – '+formatShortDate(state.endDate):''}` : 'Not selected');
+            document.getElementById('liveSummarySidebar').innerHTML = `
+                <div class="flex justify-between gap-2"><span class="text-slate-500">Destination</span><strong class="text-right text-slate-900">${getResolvedDestination()}</strong></div>
+                <div class="flex justify-between gap-2"><span class="text-slate-500">Duration</span><strong class="text-slate-900">${getResolvedDurationFull()}</strong></div>
+                <div class="flex justify-between gap-2"><span class="text-slate-500">Travel Dates</span><strong class="text-right text-slate-900">${dateStr}</strong></div>
+                <div class="flex justify-between gap-2"><span class="text-slate-500">Travelers</span><strong class="text-right text-slate-900">${state.pax} Pax</strong></div>
+                <div class="flex justify-between gap-2"><span class="text-slate-500">Rooms</span><strong class="text-slate-900">${state.rooms} Room(s)</strong></div>
+                <div class="flex justify-between gap-2"><span class="text-slate-500">Stay</span><strong class="text-right text-slate-900">${state.accommodation === 'Custom' ? (state.customAccommodation || 'Custom') : state.accommodation}</strong></div>
+                <div class="flex justify-between gap-2"><span class="text-slate-500">Budget / pax</span><strong class="text-right text-brand">${getCurrentBudgetDisplay()}</strong></div>
+                <div class="flex justify-between gap-2"><span class="text-slate-500">Origin</span><strong class="text-right text-slate-900">${state.departureAirport === 'Other' ? (state.customAirport || 'Custom') : state.departureAirport}</strong></div>
+            `;
+        }
+
+        function renderStep() {
+            const card = document.getElementById('stepCard');
+            const steps = stepsMeta[state.language] || stepsMeta.en;
+            const s = state.currentStep;
+            let body = '';
+
+            if (s === 0) {
+                body = `
+                    <div class="space-y-4">
+                        <div class="inline-flex p-1 rounded-xl bg-slate-100">
+                            <button type="button" onclick="state.destinationTab='local'; renderStep();"
+                                class="px-4 py-2 rounded-lg text-xs font-bold transition ${state.destinationTab==='local'?'bg-white text-slate-900 shadow-xs':'text-slate-500'}">Top Local</button>
+                            <button type="button" onclick="state.destinationTab='intl'; renderStep();"
+                                class="px-4 py-2 rounded-lg text-xs font-bold transition ${state.destinationTab==='intl'?'bg-white text-slate-900 shadow-xs':'text-slate-500'}">Top International</button>
+                        </div>
+                        ${state.destinationTab === 'local' ? `
+                            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                                ${localDestinations.map(d => {
+                                    const active = !state.isOtherDestination && state.destination === d.name;
+                                    return `<div class="p-3 rounded-xl border flex items-center justify-between gap-2 ${active?'border-brand bg-teal-50/50':'border-slate-200 hover:border-slate-300'}">
+                                        <button type="button" onclick="selectDestination('${d.name.replace(/'/g, "\\'")}')" class="flex items-center gap-3 text-left flex-1 min-w-0">
+                                            <img src="${d.slideImg}" class="w-12 h-12 rounded-lg object-cover shrink-0">
+                                            <div class="min-w-0"><div class="text-xs font-bold text-slate-900 truncate">${d.name}</div><div class="text-[11px] text-slate-500 truncate">${d.tag}</div></div>
+                                        </button>
+                                        <button type="button" onclick="openDestDetailModal('${d.name.replace(/'/g, "\\'")}')" class="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-[11px] font-semibold">Guide</button>
+                                    </div>`;
+                                }).join('')}
+                            </div>
+                        ` : `
+                            <div class="space-y-2">
+                                ${internationalCountries.map(c => {
+                                    const open = state.openCountryDropdown === c.country;
+                                    return `<div class="rounded-xl border border-slate-200 overflow-hidden">
+                                        <button type="button" onclick="state.openCountryDropdown = state.openCountryDropdown==='${c.country}'?'':'${c.country}'; renderStep();"
+                                            class="w-full px-4 py-3 flex items-center justify-between text-left hover:bg-slate-50">
+                                            <div><div class="text-sm font-bold text-slate-900">${c.country}</div><div class="text-[11px] text-slate-500">${c.routes.length} route(s)</div></div>
+                                            <span class="text-xs text-slate-400">${open?'▲':'▼'}</span>
+                                        </button>
+                                        ${open ? `<div class="px-3 pb-3 pt-1 bg-slate-50 border-t border-slate-100 space-y-2">
+                                            ${c.routes.map(r => `<div class="p-2.5 rounded-lg bg-white border border-slate-200 flex items-center justify-between gap-2">
+                                                <button type="button" onclick="selectDestination('${r.label.replace(/'/g, "\\'")}')" class="text-left flex-1">
+                                                    <div class="text-xs font-bold text-slate-900">${r.label}</div>
+                                                    <div class="text-[11px] text-slate-500">${r.tag} · ${r.idealDuration}</div>
+                                                </button>
+                                                <button type="button" onclick="openDestDetailModal('${r.label.replace(/'/g, "\\'")}')" class="px-2.5 py-1 rounded-lg bg-slate-100 text-[11px] font-semibold">Guide</button>
+                                            </div>`).join('')}
+                                        </div>` : ''}
+                                    </div>`;
+                                }).join('')}
+                            </div>
+                        `}
+                        <div class="pt-1">
+                            <input type="text" value="${state.customDestination}" oninput="state.isOtherDestination=Boolean(this.value); state.customDestination=this.value; updateUI();"
+                                placeholder="Or type a custom destination (e.g. Tokyo, Seoul, Ilocos...)"
+                                class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 bg-slate-50 text-xs font-semibold focus:outline-none focus:border-brand">
+                        </div>
+                    </div>`;
+            } else if (s === 1) {
+                const todayISO = toDateISO(nowInit);
+                const m2 = new Date(state.calViewYear, state.calViewMonth + 1, 1);
+                body = `
+                    <div class="space-y-4">
+                        <div class="flex flex-wrap gap-2">
+                            ${['2D1N','3D2N','4D3N','5D4N','6D5N','7D6N'].map(d => `
+                                <button type="button" onclick="state.duration='${d}'; const n=parseInt('${d}'.split('D')[1]); state.customNights=n; state.customDays=n+1; if(state.startDate) state.endDate=addDaysISO(state.startDate,n); updateUI(); renderStep();"
+                                    class="px-3.5 py-1.5 rounded-lg border text-xs font-bold ${state.duration===d?'bg-navy text-white border-navy':'bg-white text-slate-700 border-slate-200'}">${d}</button>
+                            `).join('')}
+                            <label class="ml-auto flex items-center gap-2 text-xs font-semibold text-slate-600 cursor-pointer">
+                                <input type="checkbox" ${state.dateFlexible?'checked':''} onchange="state.dateFlexible=this.checked; updateUI(); renderStep();" class="accent-teal-600">
+                                Flexible dates
+                            </label>
+                        </div>
+                        ${!state.dateFlexible ? `
+                            <div class="p-4 rounded-xl border border-slate-200">
+                                <div class="flex items-center justify-between mb-3">
+                                    <button type="button" onclick="shiftCalendarMonths(-1)" class="w-8 h-8 rounded-lg border border-slate-200 font-bold">‹</button>
+                                    <span class="text-xs font-semibold text-slate-500">Select start and end date</span>
+                                    <button type="button" onclick="shiftCalendarMonths(1)" class="w-8 h-8 rounded-lg border border-slate-200 font-bold">›</button>
+                                </div>
+                                <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                                    ${buildSingleMonthHtml(state.calViewYear, state.calViewMonth, todayISO)}
+                                    ${buildSingleMonthHtml(m2.getFullYear(), m2.getMonth(), todayISO)}
+                                </div>
+                            </div>
+                        ` : `<div class="p-4 rounded-xl bg-teal-50 border border-teal-200 text-xs text-teal-900 font-medium">We will suggest the best off-peak promo dates for your ${getResolvedDurationLabel()} trip.</div>`}
+                    </div>`;
+            } else if (s === 2) {
+                const matched = isStepTravelersValid();
+                body = `
+                    <div class="space-y-4">
+                        <div class="flex items-center justify-between p-4 rounded-xl bg-slate-50 border border-slate-200">
+                            <div><div class="text-xs text-slate-500 font-semibold">Total Travelers</div><div class="text-xl font-extrabold text-slate-900">${state.pax} Pax</div></div>
+                            <div class="flex items-center gap-2">
+                                <button type="button" onclick="updateTotalPax(-1)" class="w-10 h-10 rounded-lg border border-slate-300 bg-white font-bold text-lg">−</button>
+                                <button type="button" onclick="updateTotalPax(1)" class="w-10 h-10 rounded-lg bg-brand text-white font-bold text-lg">+</button>
+                            </div>
+                        </div>
+                        <div class="divide-y divide-slate-100 border border-slate-200 rounded-xl px-4">
+                            ${ageCategories.map(c => `
+                                <div class="py-3 flex items-center justify-between">
+                                    <div><div class="text-sm font-bold text-slate-900">${c.label}</div><div class="text-[11px] text-slate-500">${c.sub}</div></div>
+                                    <div class="flex items-center gap-2">
+                                        <button type="button" onclick="adjustAgeCount('${c.key}', -1)" class="w-8 h-8 rounded-lg border border-slate-300 font-bold">−</button>
+                                        <span class="w-7 text-center text-sm font-bold">${state.ageCounts[c.key]}</span>
+                                        <button type="button" onclick="adjustAgeCount('${c.key}', 1)" class="w-8 h-8 rounded-lg bg-navy text-white font-bold">+</button>
+                                    </div>
+                                </div>`).join('')}
+                        </div>
+                        ${!matched ? `<div class="p-3 rounded-xl bg-rose-50 border border-rose-200 text-xs font-semibold text-rose-700">Total travelers (${state.pax}) must match the age breakdown (${getAgeTotal()}) and be at least 1.</div>` : ''}
+                    </div>`;
+            } else if (s === 3) {
+                syncRooms();
+                body = `
+                    <div class="space-y-4">
+                        <div class="flex items-center justify-between p-4 rounded-xl bg-slate-50 border border-slate-200">
+                            <div><div class="text-xs text-slate-500 font-semibold">Number of Rooms</div><div class="text-xl font-extrabold text-slate-900">${state.rooms} Room(s)</div></div>
+                            <div class="flex items-center gap-2">
+                                <button type="button" onclick="setRoomCount(state.rooms-1)" class="w-10 h-10 rounded-lg border border-slate-300 bg-white font-bold text-lg">−</button>
+                                <button type="button" onclick="setRoomCount(state.rooms+1)" class="w-10 h-10 rounded-lg bg-brand text-white font-bold text-lg">+</button>
+                            </div>
+                        </div>
+                        ${state.rooms >= 2 ? `
+                            <div class="flex items-center justify-between">
+                                <span class="text-xs font-bold text-slate-700">Assign guests (${getTotalAssigned()}/${state.pax})</span>
+                                <button type="button" onclick="autoBalanceRooms()" class="px-3 py-1.5 rounded-lg bg-slate-900 text-white text-xs font-bold">Auto-Assign</button>
+                            </div>
+                            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                                ${state.roomAssignments.map((rm, idx) => `
+                                    <div class="p-3 rounded-xl border border-slate-200 bg-slate-50 space-y-2">
+                                        <div class="text-xs font-bold text-slate-900">Room ${idx+1}</div>
+                                        ${ageCategories.filter(c => state.ageCounts[c.key] > 0).map(c => `
+                                            <div class="flex items-center justify-between bg-white px-2.5 py-1.5 rounded-lg border border-slate-200 text-xs">
+                                                <span>${c.label}</span>
+                                                <div class="flex items-center gap-1.5">
+                                                    <button type="button" onclick="adjustRoomGuest(${idx},'${c.key}',-1)" class="w-6 h-6 rounded border border-slate-300 font-bold">−</button>
+                                                    <span class="w-4 text-center font-bold">${rm[c.key]}</span>
+                                                    <button type="button" onclick="adjustRoomGuest(${idx},'${c.key}',1)" class="w-6 h-6 rounded bg-brand text-white font-bold">+</button>
+                                                </div>
+                                            </div>`).join('')}
+                                    </div>`).join('')}
+                            </div>
+                        ` : `<p class="text-xs text-slate-500">Private air-conditioned room with en-suite bathroom. Tap + to add more rooms.</p>`}
+                    </div>`;
+            } else if (s === 4) {
+                const stays = ['Budget Hotel / Inn', '3-Star Midrange Hotel', '4-Star Boutique / Resort', '5-Star Luxury Resort', 'Family Villa / Airbnb', 'Custom'];
+                body = `<div class="space-y-3"><div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">${stays.map(st => `
+                    <button type="button" onclick="state.accommodation='${st}'; updateUI(); renderStep();"
+                        class="p-3.5 rounded-xl border text-left text-xs font-bold ${state.accommodation===st?'border-brand bg-teal-50/60 text-brandDark':'border-slate-200 text-slate-800 hover:border-slate-300'}">${st}</button>`).join('')}</div>
+                    ${state.accommodation==='Custom'?`<input type="text" value="${state.customAccommodation}" oninput="state.customAccommodation=this.value; updateUI();" placeholder="Specify preferred hotel..." class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-xs font-semibold">`:''}</div>`;
+            } else if (s === 5) {
+                const occs = ['Just Exploring / Barkada', 'Birthday Celebration', 'Anniversary', 'Honeymoon', 'Family Vacation', 'Company / Team Outing', 'Other'];
+                body = `<div class="space-y-3"><div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">${occs.map(o => `
+                    <button type="button" onclick="state.occasion='${o}'; renderStep();"
+                        class="p-3.5 rounded-xl border text-left text-xs font-bold ${state.occasion===o?'border-brand bg-teal-50/60 text-brandDark':'border-slate-200 text-slate-800 hover:border-slate-300'}">${o}</button>`).join('')}</div>
+                    ${state.occasion==='Other'?`<input type="text" value="${state.customOccasion}" oninput="state.customOccasion=this.value;" placeholder="Specify occasion..." class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-xs font-semibold">`:''}</div>`;
+            } else if (s === 6) {
+                body = `<div class="space-y-3"><div class="grid grid-cols-2 sm:grid-cols-3 gap-2.5">${budgetTiersPHP.map((_, idx) => `
+                    <button type="button" onclick="state.isCustomBudget=false; state.budgetIndex=${idx}; updateUI(); renderStep();"
+                        class="p-3 rounded-xl border text-xs font-bold ${!state.isCustomBudget && state.budgetIndex===idx?'bg-navy text-white border-navy':'border-slate-200 text-slate-800 hover:border-slate-300'}">${getFormattedBudgetLabel(idx)}</button>`).join('')}
+                    <button type="button" onclick="state.isCustomBudget=true; updateUI(); renderStep();"
+                        class="p-3 rounded-xl border text-xs font-bold ${state.isCustomBudget?'bg-navy text-white border-navy':'border-slate-200 text-slate-800'}">Custom</button></div>
+                    ${state.isCustomBudget?`<input type="text" value="${state.customBudget}" oninput="state.customBudget=this.value; updateUI();" placeholder="Enter target budget per pax..." class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-xs font-semibold">`:''}</div>`;
+            } else if (s === 7) {
+                const inc = ['Hotel / Accommodation', 'Airport / Port Transfers', 'Joiner Island / City Tours', 'Private Van / Boat Tours', 'Daily Breakfast', 'Travel Insurance', 'Theme Park Tickets'];
+                body = `<div class="space-y-3"><div class="grid grid-cols-1 sm:grid-cols-2 gap-2">${inc.map(item => {
+                    const checked = state.inclusions.includes(item);
+                    return `<button type="button" onclick="toggleInclusion('${item}')"
+                        class="p-3 rounded-xl border text-left text-xs font-bold flex justify-between ${checked?'border-brand bg-teal-50 text-brandDark':'border-slate-200 text-slate-700'}">
+                        <span>${item}</span><span>${checked?'✓':''}</span></button>`;
+                }).join('')}</div>
+                <input type="text" value="${state.customInclusion}" oninput="state.customInclusion=this.value;" placeholder="Optional extra request..." class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 bg-slate-50 text-xs font-semibold"></div>`;
+            } else if (s === 8) {
+                body = `<div class="space-y-4">
+                    <div><div class="text-xs font-bold text-slate-600 mb-2">Departure Airport</div>
+                    <div class="grid grid-cols-3 gap-2">${['Manila (MNL)','Clark (CRK)','Other'].map(ap => `
+                        <button type="button" onclick="state.departureAirport='${ap}'; updateUI(); renderStep();"
+                            class="p-3 rounded-xl border text-xs font-bold ${state.departureAirport===ap?'bg-navy text-white border-navy':'border-slate-200 text-slate-800'}">${ap}</button>`).join('')}</div>
+                    ${state.departureAirport==='Other'?`<input type="text" value="${state.customAirport}" oninput="state.customAirport=this.value; updateUI();" placeholder="Specify airport..." class="mt-2 w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-xs font-semibold">`:''}</div>
+                    <div><div class="text-xs font-bold text-slate-600 mb-2">Airline Preference</div>
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                        <button type="button" onclick="state.budgetAirlineOk='Yes'; renderStep();" class="p-3 rounded-xl border text-left text-xs font-bold ${state.budgetAirlineOk==='Yes'?'border-brand bg-teal-50 text-brandDark':'border-slate-200'}">Budget Airlines OK<div class="text-[11px] font-normal text-slate-500">Cebu Pacific, AirAsia, Scoot, VietJet</div></button>
+                        <button type="button" onclick="state.budgetAirlineOk='No'; renderStep();" class="p-3 rounded-xl border text-left text-xs font-bold ${state.budgetAirlineOk!=='Yes'?'border-brand bg-teal-50 text-brandDark':'border-slate-200'}">Full-Service Preferred<div class="text-[11px] font-normal text-slate-500">PAL, Singapore Airlines, Cathay</div></button>
+                    </div></div></div>`;
+            } else if (s === 9) {
+                body = `<div class="space-y-4">
+                    <div><div class="text-xs font-bold text-slate-600 mb-2">How did you find us?</div>
+                    <div class="flex flex-wrap gap-2">${['Facebook','TikTok','Instagram','Referred by a Friend','Repeat Client'].map(src => `
+                        <button type="button" onclick="state.referralSource='${src}'; renderStep();"
+                            class="px-3.5 py-1.5 rounded-lg border text-xs font-bold ${state.referralSource===src?'bg-navy text-white border-navy':'border-slate-200 text-slate-700'}">${src}</button>`).join('')}</div></div>
+                    <div><label class="block text-xs font-bold text-slate-600 mb-1">Your Name / Referrer (Optional)</label>
+                    <input type="text" value="${state.referrerName}" oninput="state.referrerName=this.value;" placeholder="e.g. Juan Dela Cruz" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-xs font-semibold"></div>
+                </div>`;
+            }
+
+            const disableNext = (s === 2 && !isStepTravelersValid()) || (s === 3 && !isStepRoomsValid());
+            card.innerHTML = `
+                <div class="pb-4 mb-5 border-b border-slate-100">
+                    <span class="text-[11px] font-bold uppercase tracking-wider text-brand">Step ${s+1} of 10</span>
+                    <h3 class="text-lg sm:text-xl font-extrabold text-slate-900 mt-0.5">${steps[s].title}</h3>
+                </div>
+                ${body}
+                <div class="pt-5 mt-6 border-t border-slate-100 flex items-center justify-between">
+                    <button type="button" onclick="prevStep()" ${s===0?'disabled':''} class="px-4 py-2.5 rounded-xl border border-slate-200 text-xs font-bold text-slate-700 hover:bg-slate-50 disabled:opacity-40">← Previous</button>
+                    ${s < 9 ? `<button type="button" onclick="nextStep()" ${disableNext?'disabled':''} class="px-5 py-2.5 rounded-xl bg-brand hover:bg-brandDark text-white text-xs font-bold disabled:opacity-40 transition">Next Step →</button>`
+                            : `<button type="button" onclick="openTermsModal()" class="px-5 py-2.5 rounded-xl bg-navy hover:bg-slate-800 text-white text-xs font-bold transition">Review Terms &amp; Finish</button>`}
+                </div>
+            `;
+        }
+
+        function goToStep(idx) {
+            if (idx > 2 && !isStepTravelersValid()) return;
+            if (idx > 3 && !isStepRoomsValid()) return;
+            state.currentStep = Math.max(0, Math.min(9, idx));
+            updateUI(); renderStep();
+        }
+        function nextStep() {
+            if (state.currentStep === 2 && !isStepTravelersValid()) return;
+            if (state.currentStep === 3 && !isStepRoomsValid()) return;
+            if (state.currentStep < 9) { state.currentStep++; updateUI(); renderStep(); }
+        }
+        function prevStep() { if (state.currentStep > 0) { state.currentStep--; updateUI(); renderStep(); } }
+
+        // --- Destination Guide Modal ---
+        function openDestDetailModal(name) {
+            const info = findDestinationInfo(name);
+            document.getElementById('destDetailBox').innerHTML = `
+                <div class="relative h-48 bg-slate-900">
+                    <img src="${info.slideImg}" class="w-full h-full object-cover opacity-85">
+                    <div class="absolute inset-0 bg-gradient-to-t from-slate-950/80 to-transparent"></div>
+                    <button type="button" onclick="closeDestDetailModal()" class="absolute top-3 right-3 px-3 py-1 rounded-full bg-black/60 text-white text-xs font-bold">✕</button>
+                    <div class="absolute bottom-4 left-5 text-white">
+                        <span class="text-[10px] font-bold uppercase tracking-wider bg-brand px-2 py-0.5 rounded">${info.tag}</span>
+                        <h3 class="text-2xl font-extrabold mt-1">${info.name}</h3>
+                    </div>
+                </div>
+                <div class="p-5 space-y-4">
+                    <p class="text-xs sm:text-sm text-slate-600">${info.overview}</p>
+                    <div class="grid grid-cols-2 gap-3 text-xs">
+                        <div class="p-3 rounded-xl bg-slate-50 border border-slate-200"><div class="text-slate-400 font-semibold">Best Months</div><div class="font-bold text-slate-900 mt-0.5">${info.bestMonths}</div></div>
+                        <div class="p-3 rounded-xl bg-slate-50 border border-slate-200"><div class="text-slate-400 font-semibold">Ideal Duration</div><div class="font-bold text-slate-900 mt-0.5">${info.idealDuration}</div></div>
+                    </div>
+                    <div><div class="text-xs font-bold text-slate-900 mb-2">Must-Visit Spots</div><div class="grid grid-cols-2 gap-1.5 text-xs">${info.mustVisit.map(m => `<div class="p-2 rounded-lg bg-slate-50 border border-slate-200">• ${m}</div>`).join('')}</div></div>
+                    <div class="flex justify-end gap-2 pt-2 border-t border-slate-100">
+                        <button type="button" onclick="closeDestDetailModal()" class="px-4 py-2 rounded-lg border border-slate-300 text-xs font-semibold">Close</button>
+                        <button type="button" onclick="selectDestination('${info.name.replace(/'/g, "\\'")}', true); closeDestDetailModal();" class="px-5 py-2 rounded-lg bg-brand text-white text-xs font-bold">Select Destination</button>
+                    </div>
+                </div>`;
+            document.getElementById('destDetailModal').classList.remove('hidden');
+        }
+        function closeDestDetailModal() { document.getElementById('destDetailModal').classList.add('hidden'); }
+
+        // --- Terms & Receipt ---
+        function openTermsModal() {
+            document.getElementById('modalTermsCheckbox').checked = state.termsAgreed;
+            document.getElementById('btnConfirmTermsModal').disabled = !state.termsAgreed;
+            document.getElementById('termsModal').classList.remove('hidden');
+        }
+        function closeTermsModal() { document.getElementById('termsModal').classList.add('hidden'); }
+        function toggleModalConfirmBtn() {
+            const checked = document.getElementById('modalTermsCheckbox').checked;
+            state.termsAgreed = checked;
+            document.getElementById('btnConfirmTermsModal').disabled = !checked;
+        }
+        function buildReceiptData() {
+            const dest = getResolvedDestination();
+            const dur = getResolvedDurationFull();
+            const dates = state.dateFlexible ? 'Flexible Dates' : (state.startDate ? `${formatHumanDate(state.startDate)}${state.endDate && state.endDate!==state.startDate?' to '+formatHumanDate(state.endDate):''}` : 'TBD');
+            const stay = state.accommodation === 'Custom' ? (state.customAccommodation || 'Custom') : state.accommodation;
+            const occ = state.occasion === 'Other' ? (state.customOccasion || 'Custom') : state.occasion;
+            const bud = `${getCurrentBudgetDisplay()} (${state.currency})`;
+            const inc = [...state.inclusions, state.customInclusion.trim()].filter(Boolean).join(', ') || 'Standard';
+            const origin = state.departureAirport === 'Other' ? (state.customAirport || 'Custom') : state.departureAirport;
+            const airline = state.budgetAirlineOk === 'Yes' ? 'Budget Airlines OK' : 'Full-Service Preferred';
+            const ref = state.referrerName.trim() ? `${state.referralSource} (${state.referrerName.trim()})` : state.referralSource;
+            return { dest, dur, dates, age: formatAgeSummary(), rooms: formatRoomSummary(), stay, occ, bud, inc, origin, airline, ref };
+        }
+        function confirmTermsAndShowReceipt() {
+            closeTermsModal();
+            const d = buildReceiptData();
+            document.getElementById('receiptRefNo').textContent = 'AT-' + Math.floor(100000 + Math.random() * 900000);
+            document.getElementById('receiptDate').textContent = new Date().toLocaleDateString('en-PH', { month: 'short', day: 'numeric', year: 'numeric' });
+            document.getElementById('receiptBody').innerHTML = `
+                <div class="flex justify-between gap-2"><span class="text-slate-500">Destination</span><strong class="text-right">${d.dest}</strong></div>
+                <div class="flex justify-between gap-2"><span class="text-slate-500">Duration</span><strong>${d.dur}</strong></div>
+                <div class="flex justify-between gap-2"><span class="text-slate-500">Travel Dates</span><strong class="text-right">${d.dates}</strong></div>
+                <div class="flex justify-between gap-2"><span class="text-slate-500">Travelers</span><strong class="text-right">${state.pax} Pax (${d.age})</strong></div>
+                <div class="flex justify-between gap-2"><span class="text-slate-500">Rooms</span><strong class="text-right">${d.rooms}</strong></div>
+                <div class="flex justify-between gap-2"><span class="text-slate-500">Accommodation</span><strong class="text-right">${d.stay}</strong></div>
+                <div class="flex justify-between gap-2"><span class="text-slate-500">Occasion</span><strong class="text-right">${d.occ}</strong></div>
+                <div class="flex justify-between gap-2"><span class="text-slate-500">Budget / Pax</span><strong class="text-brand text-right">${d.bud}</strong></div>
+                <div class="flex justify-between gap-2"><span class="text-slate-500">Flights</span><strong class="text-right">${d.origin} · ${d.airline}</strong></div>
+                <div class="pt-2 border-t border-slate-100"><span class="text-slate-500 block mb-0.5">Inclusions</span><strong>${d.inc}</strong></div>
+                <div class="flex justify-between gap-2 pt-2 border-t border-slate-100"><span class="text-slate-500">Source / Referrer</span><strong class="text-right">${d.ref}</strong></div>
+            `;
+            document.getElementById('receiptModal').classList.remove('hidden');
+        }
+        function closeReceiptModal() { document.getElementById('receiptModal').classList.add('hidden'); }
+        function copySummary() {
+            const d = buildReceiptData();
+            const text = `ALVIR'S TRIP PLANNER - QUOTATION REQUEST\nDestination: ${d.dest}\nDuration: ${d.dur}\nDates: ${d.dates}\nTravelers: ${state.pax} Pax (${d.age})\nRooms: ${d.rooms}\nAccommodation: ${d.stay}\nOccasion: ${d.occ}\nBudget/Pax: ${d.bud}\nFlights: ${d.origin} | ${d.airline}\nInclusions: ${d.inc}\nSource/Referrer: ${d.ref}`;
+            navigator.clipboard?.writeText(text).then(() => alert('Quotation summary copied!'));
+        }
+
+        // Boot
+        renderTopDestinations();
+        applyLocale();
+    </script>
+</body>
+</html>
